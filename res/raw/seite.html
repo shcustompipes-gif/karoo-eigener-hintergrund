@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karoo-Hintergrund</title><style>
+body{font:17px/1.4 system-ui,sans-serif;margin:0;background:#12181f;color:#eef3f8}main{max-width:560px;margin:auto;padding:20px}
+h1{font-size:22px;margin:0 0 14px}h2{font-size:17px;margin:18px 0 6px}label{display:block;margin:14px 0 4px}input[type=range]{width:100%;margin:0}p{margin:6px 0;color:#b9c6d3;font-size:15px}
+#c{display:block;width:100%;border-radius:10px;background:#000;touch-action:none;cursor:grab}
+.reihe{display:flex;gap:10px}.reihe div{flex:1;text-align:center;font-size:14px;color:#b9c6d3}.reihe canvas{width:100%;border-radius:8px;display:block;margin-bottom:4px}
+button,.wahl{display:block;box-sizing:border-box;width:100%;padding:14px;border:0;border-radius:10px;background:#1977c4;color:#fff;font:600 17px system-ui;text-align:center;margin-top:16px;cursor:pointer}
+.wahl{background:#2c3946}.wahl input{position:absolute;opacity:0;width:1px}.wahl:focus-within{outline:2px solid #fff}button:disabled{opacity:.45}#m{min-height:24px;margin-top:12px}</style></head><body><main>
+<h1>Hintergrund für den Karoo</h1>
+<label class="wahl">Foto auswählen<input type="file" id="f" accept="image/*"></label>
+<div id="e" hidden><h2>Ausschnitt</h2><canvas id="c" width="1264" height="696"></canvas>
+<p>Zum Verschieben ziehen. Das Wichtigste gehört in die Mitte.</p>
+<label for="z">Größe</label><input type="range" id="z" min="0" max="1" step="0.005" value="0">
+<label for="d">Abdunkeln</label><input type="range" id="d" min="0" max="0.7" step="0.05" value="0">
+<h2>So ungefähr sieht es auf dem Karoo aus</h2>
+<div class="reihe"><div><canvas id="v0" width="240" height="400"></canvas>erstes Profil</div><div><canvas id="v1" width="240" height="400"></canvas>mittleres Profil</div><div><canvas id="v2" width="240" height="400"></canvas>letztes Profil</div></div>
+<button id="s">An den Karoo senden</button></div><div id="m" role="status"></div></main><script>
+var $=function(i){return document.getElementById(i)},W=1264,H=696,c=$('c'),x=c.getContext('2d'),b=null,bw,bh,px=0,py=0,g=null;
+function lage(){var k=Math.min(W/bw,H/bh),s=k*Math.pow(4*Math.max(W/bw,H/bh)/k,+$('z').value);return{w:bw*s,h:bh*s}}
+function grenze(v,i,n){var r=Math.abs(i-n)/2;return Math.max(-r,Math.min(r,v))}
+function male(){if(!b)return;var l=lage(),w=l.w,h=l.h;px=grenze(px,w,W);py=grenze(py,h,H);var X=(W-w)/2+px,Y=(H-h)/2+py;
+if(w<W-1||h<H-1){/* Leere Ränder: das Foto weich gespiegelt fortsetzen. Kleines Zwischenbild statt Filter, das kann jeder Browser. */
+var t=document.createElement('canvas');t.width=32;t.height=18;var q=t.getContext('2d'),e=32/W;q.imageSmoothingQuality='high';
+for(var i=-3;i<4;i++)for(var j=-3;j<4;j++){q.save();q.translate((X+i*w+(i%2?w:0))*e,(Y+j*h+(j%2?h:0))*e);q.scale(i%2?-1:1,j%2?-1:1);q.drawImage(b,0,0,w*e,h*e);q.restore()}
+x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(t,0,0,W,H)}
+var o=document.createElement('canvas');o.width=W;o.height=H;var p=o.getContext('2d');p.drawImage(b,X,Y,w,h);p.globalCompositeOperation='destination-in';
+function weich(a,n,laenge,start){if(n>=laenge-1)return;var r=Math.min(50,n/6),v=a?p.createLinearGradient(start,0,start+n,0):p.createLinearGradient(0,start,0,start+n);
+v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(r/n,'#000');v.addColorStop(1-r/n,'#000');v.addColorStop(1,'rgba(0,0,0,0)');p.fillStyle=v;p.fillRect(0,0,W,H)}
+weich(1,w,W,X);weich(0,h,H,Y);x.drawImage(o,0,0);
+if(+$('d').value){x.fillStyle='rgba(0,0,0,'+$('d').value+')';x.fillRect(0,0,W,H)}
+[111,392,784].forEach(function(u,i){var a=$('v'+i).getContext('2d');a.fillStyle='#fff';a.fillRect(0,0,240,400);a.drawImage(c,u,0,480,480,0,0,240,240);a.fillStyle='rgba(0,0,0,.5)';a.fillRect(0,0,240,240);
+a.drawImage(c,u+72,53,336,631,36,26.5,168,315.5);var k=a.createLinearGradient(0,240,0,342);k.addColorStop(0,'rgba(0,0,0,0)');k.addColorStop(1,'rgba(0,0,0,.65)');a.fillStyle=k;a.fillRect(36,240,168,102);a.fillStyle='#fff';a.font='600 18px system-ui';a.fillText('Profil',48,320)})}
+$('f').onchange=function(){var f=this.files[0];if(!f)return;var i=new Image;i.onload=function(){b=i;bw=i.naturalWidth;bh=i.naturalHeight;px=py=0;
+/* Querformat füllt die Fläche, Hochformat startet als Mittelweg. */
+var k=Math.min(W/bw,H/bh),voll=Math.max(W/bw,H/bh),z=bw>bh?voll:k+(voll-k)*.25;$('z').value=Math.log(z/k)/Math.log(4*voll/k);$('e').hidden=false;$('m').textContent='';male()};
+i.onerror=function(){$('m').textContent='Dieses Bild kann der Browser nicht öffnen. Bitte als JPG oder PNG versuchen.'};i.src=URL.createObjectURL(f)};
+$('z').oninput=$('d').oninput=male;
+c.onpointerdown=function(e){g=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+c.onpointermove=function(e){if(!g)return;var r=W/c.clientWidth;px+=(e.clientX-g[0])*r;py+=(e.clientY-g[1])*r;g=[e.clientX,e.clientY];male()};
+c.onpointerup=c.onpointercancel=function(){g=null};
+$('s').onclick=function(){var k=$('s');k.disabled=true;$('m').textContent='Sende …';c.toBlob(function(o){
+fetch(location.pathname.replace(/\/$/,'')+'/bild',{method:'POST',body:o}).then(function(r){return r.text().then(function(t){$('m').textContent=r.ok?'Übertragen. Geh am Karoo auf den Startbildschirm, der Wechsel dauert ein paar Sekunden.':t})})
+.catch(function(){$('m').textContent='Keine Verbindung. Ist die App am Karoo noch offen?'}).then(function(){k.disabled=false})},'image/jpeg',.92)};
+</script></body></html>
